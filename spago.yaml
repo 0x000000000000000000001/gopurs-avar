@@ -1,1 +1,63 @@
-spago.go.yaml
+package:
+  name: avar
+  dependencies:
+    - aff
+    - effect
+    - either
+    - exceptions
+    - functions
+    - maybe
+    - prelude
+
+  test:
+    main: Test.Main
+    dependencies:
+      - assert
+      - console
+      - foldable-traversable
+      - refs
+
+workspace:
+  packageSet:
+    registry: 77.10.1
+  extraPackages:
+    aff:
+      path: "../gopurs-aff"
+    arrays:
+      path: "../gopurs-arrays"
+    assert:
+      path: "../gopurs-assert"
+    console:
+      path: "../gopurs-console"
+    datetime:
+      path: "../gopurs-datetime"
+    effect:
+      path: "../gopurs-effect"
+    enums:
+      path: "../gopurs-enums"
+    exceptions:
+      path: "../gopurs-exceptions"
+    foldable-traversable:
+      path: "../gopurs-foldable-traversable"
+    functions:
+      path: "../gopurs-functions"
+    integers:
+      path: "../gopurs-integers"
+    lazy:
+      path: "../gopurs-lazy"
+    numbers:
+      path: "../gopurs-numbers"
+    ordered-collections:
+      path: "../gopurs-ordered-collections"
+    partial:
+      path: "../gopurs-partial"
+    prelude:
+      path: "../gopurs-prelude"
+    refs:
+      path: "../gopurs-refs"
+    st:
+      path: "../gopurs-st"
+    unfoldable:
+      path: "../gopurs-unfoldable"
+    unsafe-coerce:
+      path: "../gopurs-unsafe-coerce"

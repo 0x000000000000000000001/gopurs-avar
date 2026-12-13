@@ -1,45 +1,46 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 cd "$(dirname "$0")/.."
 
+DEV=0
 CLEAN=0
 for arg in "$@"; do
-  if [ "$arg" == "-c" ] || [ "$arg" == "--clean" ]; then
-    CLEAN=1
-  fi
+  case "$arg" in
+    -d|--dev) DEV=1 ;;
+    -c|--clean) CLEAN=1 ;;
+    -h|--help)
+      echo "Usage: ./bin/test [-d|--dev] [-c|--clean]"
+      exit 0
+      ;;
+    *) echo "Unknown option: $arg" >&2; exit 2 ;;
+  esac
 done
 
-if [ "$CLEAN" == "1" ]; then
-  COMPILER_DIR="../gopurs"
-  echo "=== Recompiling ${COMPILER_DIR} ==="
-  (cd "${COMPILER_DIR}" && npm run build) || { echo "Compiler build failed"; exit 1; }
+if [ "$CLEAN" -eq 1 ] && [ -d "../gopurs" ]; then
+  (cd ../gopurs && npm run build:native)
 fi
 
-# Remove cache for safety
-rm -rf output .spago .cache
+rm -rf output .spago .cache .build
 
-rm -f spago.yaml
-ln -s spago.go.yaml spago.yaml
+echo "=== Fetching Spago dependencies ==="
+spago fetch || { echo "Spago fetch failed" >&2; exit 1; }
 
-echo "=== Building project with spago ==="
-spago build || { echo "Spago build failed"; exit 1; }
-
-echo "=== Generating Go code with gopurs ==="
-../gopurs/bin/gopurs --main Test.Main || exit 1
-
-echo "=== Compiling and running Go test binary ==="
-if [ -d "output/main" ]; then
-    cd output
-    rm -f go.mod
-    go mod init gopurs/output > /dev/null 2>&1
-    go mod tidy > /dev/null 2>&1
-    go build -o go_test_app ./main
-    cd ..
-    
-    GOGC=1000 ./output/go_test_app
+if [ -n "${GOPURS_BIN:-}" ]; then
+  GOPURS="$GOPURS_BIN"
+elif [ -x "../gopurs/bin/gopurs" ]; then
+  GOPURS="../gopurs/bin/gopurs"
+elif command -v gopurs >/dev/null 2>&1; then
+  GOPURS="$(command -v gopurs)"
 else
-    echo "No output/main/main found."
-    exit 1
+  echo "gopurs binary not found (set GOPURS_BIN, install gopurs on PATH, or place ../gopurs/bin/gopurs)" >&2
+  exit 1
 fi
-echo -e "
-✅ Tests passed successfully!"
+
+if [ "$DEV" -eq 1 ]; then
+  echo "=== Compiling and running tests (dev) ==="
+  "$GOPURS" --dev --spago-test --main Test.Main -o .build/test_app
+else
+  echo "=== Compiling and running tests (release) ==="
+  "$GOPURS" --spago-test --main Test.Main -o .build/test_app
+fi
+GOGC=1000 ./.build/test_app
